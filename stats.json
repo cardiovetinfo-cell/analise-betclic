@@ -1,14 +1,17 @@
 {
   "schema_version": 1,
-  "atualizado_em": "2027-01-01T18:00:00Z",
-  "fonte": "pipeline-agendado",
+  "atualizado_em": "2027-01-01T19:30:00Z",
+  "fonte": "catalogo-expandido",
   "ligas": {
     "PT": {
       "nome": "Liga Portugal",
       "fator_casa_padrao": 1.06,
       "equipas": {
         "Sporting CP": { "jogos": 15, "xg_for": 2.15, "xg_against": 0.85, "golos_for": 34, "golos_against": 12 },
-        "SC Braga": { "jogos": 15, "xg_for": 1.45, "xg_against": 1.15, "golos_for": 23, "golos_against": 18 }
+        "SL Benfica": { "jogos": 15, "xg_for": 2.05, "xg_against": 0.90, "golos_for": 32, "golos_against": 13 },
+        "FC Porto": { "jogos": 15, "xg_for": 1.95, "xg_against": 0.95, "golos_for": 30, "golos_against": 14 },
+        "SC Braga": { "jogos": 15, "xg_for": 1.45, "xg_against": 1.15, "golos_for": 23, "golos_against": 18 },
+        "Vitória SC": { "jogos": 15, "xg_for": 1.30, "xg_against": 1.20, "golos_for": 20, "golos_against": 18 }
       }
     },
     "EN": {
@@ -16,7 +19,10 @@
       "fator_casa_padrao": 1.06,
       "equipas": {
         "Arsenal": { "jogos": 15, "xg_for": 1.95, "xg_against": 0.90, "golos_for": 31, "golos_against": 14 },
-        "Newcastle": { "jogos": 15, "xg_for": 1.35, "xg_against": 1.25, "golos_for": 21, "golos_against": 19 }
+        "Liverpool": { "jogos": 15, "xg_for": 2.10, "xg_against": 0.95, "golos_for": 33, "golos_against": 15 },
+        "Manchester City": { "jogos": 15, "xg_for": 2.05, "xg_against": 1.00, "golos_for": 32, "golos_against": 16 },
+        "Newcastle": { "jogos": 15, "xg_for": 1.35, "xg_against": 1.25, "golos_for": 21, "golos_against": 19 },
+        "Aston Villa": { "jogos": 15, "xg_for": 1.55, "xg_against": 1.20, "golos_for": 24, "golos_against": 18 }
       }
     },
     "ES": {
@@ -24,7 +30,10 @@
       "fator_casa_padrao": 1.06,
       "equipas": {
         "Real Madrid": { "jogos": 15, "xg_for": 2.10, "xg_against": 0.80, "golos_for": 33, "golos_against": 12 },
-        "Real Sociedad": { "jogos": 15, "xg_for": 1.10, "xg_against": 1.20, "golos_for": 18, "golos_against": 19 }
+        "FC Barcelona": { "jogos": 15, "xg_for": 2.20, "xg_against": 1.05, "golos_for": 36, "golos_against": 16 },
+        "Atlético Madrid": { "jogos": 15, "xg_for": 1.75, "xg_against": 0.90, "golos_for": 27, "golos_against": 14 },
+        "Real Sociedad": { "jogos": 15, "xg_for": 1.10, "xg_against": 1.20, "golos_for": 18, "golos_against": 19 },
+        "Athletic Club": { "jogos": 15, "xg_for": 1.50, "xg_against": 1.05, "golos_for": 22, "golos_against": 16 }
       }
     },
     "IT": {
@@ -32,7 +41,10 @@
       "fator_casa_padrao": 1.05,
       "equipas": {
         "Inter": { "jogos": 15, "xg_for": 1.90, "xg_against": 0.95, "golos_for": 30, "golos_against": 15 },
-        "Atalanta": { "jogos": 15, "xg_for": 1.65, "xg_against": 1.10, "golos_for": 26, "golos_against": 17 }
+        "Napoli": { "jogos": 15, "xg_for": 1.80, "xg_against": 0.90, "golos_for": 28, "golos_against": 14 },
+        "Atalanta": { "jogos": 15, "xg_for": 1.65, "xg_against": 1.10, "golos_for": 26, "golos_against": 17 },
+        "AC Milan": { "jogos": 15, "xg_for": 1.60, "xg_against": 1.15, "golos_for": 25, "golos_against": 18 },
+        "Juventus": { "jogos": 15, "xg_for": 1.50, "xg_against": 0.95, "golos_for": 23, "golos_against": 15 }
       }
     }
   }
