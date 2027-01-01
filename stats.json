@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "atualizado_em": "2027-01-01T18:00:00Z",
+  "fonte": "pipeline-agendado",
+  "ligas": {
+    "PT": {
+      "nome": "Liga Portugal",
+      "fator_casa_padrao": 1.06,
+      "equipas": {
+        "Sporting CP": { "jogos": 15, "xg_for": 2.15, "xg_against": 0.85, "golos_for": 34, "golos_against": 12 },
+        "SC Braga": { "jogos": 15, "xg_for": 1.45, "xg_against": 1.15, "golos_for": 23, "golos_against": 18 }
+      }
+    },
+    "EN": {
+      "nome": "Premier League",
+      "fator_casa_padrao": 1.06,
+      "equipas": {
+        "Arsenal": { "jogos": 15, "xg_for": 1.95, "xg_against": 0.90, "golos_for": 31, "golos_against": 14 },
+        "Newcastle": { "jogos": 15, "xg_for": 1.35, "xg_against": 1.25, "golos_for": 21, "golos_against": 19 }
+      }
+    },
+    "ES": {
+      "nome": "La Liga",
+      "fator_casa_padrao": 1.06,
+      "equipas": {
+        "Real Madrid": { "jogos": 15, "xg_for": 2.10, "xg_against": 0.80, "golos_for": 33, "golos_against": 12 },
+        "Real Sociedad": { "jogos": 15, "xg_for": 1.10, "xg_against": 1.20, "golos_for": 18, "golos_against": 19 }
+      }
+    },
+    "IT": {
+      "nome": "Serie A",
+      "fator_casa_padrao": 1.05,
+      "equipas": {
+        "Inter": { "jogos": 15, "xg_for": 1.90, "xg_against": 0.95, "golos_for": 30, "golos_against": 15 },
+        "Atalanta": { "jogos": 15, "xg_for": 1.65, "xg_against": 1.10, "golos_for": 26, "golos_against": 17 }
+      }
+    }
+  }
+}

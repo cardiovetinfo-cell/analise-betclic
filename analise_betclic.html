@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Análise Betclic — Poisson</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 24px; background: #0f172a; color: #e2e8f0; }
+    .card { max-width: 920px; margin: 0 auto; background: #1e293b; border-radius: 12px; padding: 20px; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 12px; }
+    label { display: flex; flex-direction: column; font-size: 13px; gap: 4px; color: #cbd5e1; }
+    input, select, button { padding: 8px 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; }
+    button { background: #2563eb; border: none; cursor: pointer; font-weight: 600; }
+    button:hover { background: #1d4ed8; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
+    .status { font-size: 13px; color: #94a3b8; }
+    .status[data-state="error"] { color: #f87171; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid #334155; text-align: left; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Análise Betclic — Poisson &amp; Edge</h1>
+
+    <div class="toolbar">
+      <input id="stats-url-input" type="url" style="flex: 1; min-width: 240px;" placeholder="URL do stats.json" />
+      <button id="btn-sync-stats" type="button">Atualizar estatísticas</button>
+      <span id="stats-sync-status" class="status">A aguardar sincronização...</span>
+    </div>
+
+    <div class="row">
+      <label>Liga
+        <select id="liga">
+          <option value="PT">Liga Portugal</option>
+          <option value="EN">Premier League</option>
+          <option value="ES">La Liga</option>
+          <option value="IT">Serie A</option>
+        </select>
+      </label>
+      <label>Casa
+        <select id="equipa-casa"></select>
+      </label>
+      <label>Fora
+        <select id="equipa-fora"></select>
+      </label>
+      <label>Fator casa
+        <input id="fator-casa" type="number" step="0.01" value="1.06" />
+      </label>
+    </div>
+
+    <div class="row">
+      <label>xG Casa (a favor)<input id="xg-casa-for" type="number" step="0.01" value="2.15" /></label>
+      <label>xG Casa (contra)<input id="xg-casa-against" type="number" step="0.01" value="0.85" /></label>
+      <label>xG Fora (a favor)<input id="xg-fora-for" type="number" step="0.01" value="1.45" /></label>
+      <label>xG Fora (contra)<input id="xg-fora-against" type="number" step="0.01" value="1.15" /></label>
+    </div>
+
+    <div class="row">
+      <label>Odd 1<input id="odd-1" type="number" step="0.01" value="1.62" /></label>
+      <label>Odd X<input id="odd-x" type="number" step="0.01" value="4.00" /></label>
+      <label>Odd 2<input id="odd-2" type="number" step="0.01" value="5.20" /></label>
+      <label>Odd Over 2.5<input id="odd-over-25" type="number" step="0.01" value="1.72" /></label>
+      <label>Odd Under 2.5<input id="odd-under-25" type="number" step="0.01" value="2.08" /></label>
+    </div>
+
+    <button id="btn-calcular" type="button">Calcular probabilidades</button>
+
+    <table>
+      <thead>
+        <tr><th>Mercado</th><th>Modelo %</th><th>Sem vig %</th><th>Odd Betclic</th><th>EV %</th></tr>
+      </thead>
+      <tbody id="resultado-body"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const STATS_STORAGE_KEY = "betclic_stats_cache_v1";
+    const STATS_URL_KEY = "betclic_stats_url_v1";
+    const STATS_TTL_MS = 6 * 60 * 60 * 1000;
+
+    function resolverUrlStatsDefault() {
+      return new URL("./stats.json", window.location.href).toString();
+    }
+
+    function validarStatsJson(data) {
+      if (!data || typeof data !== "object" || data.schema_version !== 1 || !data.ligas) return false;
+      return ["PT", "EN", "ES", "IT"].every((l) => data.ligas[l] && typeof data.ligas[l].equipas === "object");
+    }
+
+    function lerCacheStats() {
+      try {
+        const raw = localStorage.getItem(STATS_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return validarStatsJson(parsed.data) ? parsed : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function escreverEstadoSync(texto, isErro = false) {
+      const el = document.getElementById("stats-sync-status");
+      if (!el) return;
+      el.textContent = texto;
+      el.dataset.state = isErro ? "error" : "ok";
+    }
+
+    function aplicarEstatisticasNaUI(statsData, ligaAtual) {
+      const ligaObj = statsData.ligas?.[ligaAtual];
+      if (!ligaObj) return;
+      const selectCasa = document.getElementById("equipa-casa");
+      const selectFora = document.getElementById("equipa-fora");
+      const nomes = Object.keys(ligaObj.equipas);
+
+      if (nomes.length >= 2) {
+        const prevCasa = selectCasa.value;
+        const prevFora = selectFora.value;
+        const preencher = (sel, pref) => {
+          sel.innerHTML = nomes.map((n) => `<option value="${n.replace(/"/g, "&quot;")}">${n}</option>`).join("");
+          if (pref && nomes.includes(pref)) sel.value = pref;
+        };
+        preencher(selectCasa, prevCasa);
+        preencher(selectFora, prevFora && prevFora !== selectCasa.value ? prevFora : nomes[1]);
+      }
+
+      const preencherXg = () => {
+        const casa = ligaObj.equipas[selectCasa.value];
+        const fora = ligaObj.equipas[selectFora.value];
+        if (casa) {
+          document.getElementById("xg-casa-for").value = Number(casa.xg_for).toFixed(2);
+          document.getElementById("xg-casa-against").value = Number(casa.xg_against).toFixed(2);
+        }
+        if (fora) {
+          document.getElementById("xg-fora-for").value = Number(fora.xg_for).toFixed(2);
+          document.getElementById("xg-fora-against").value = Number(fora.xg_against).toFixed(2);
+        }
+        if (typeof ligaObj.fator_casa_padrao === "number") {
+          document.getElementById("fator-casa").value = ligaObj.fator_casa_padrao.toFixed(2);
+        }
+      };
+
+      preencherXg();
+      selectCasa.onchange = preencherXg;
+      selectFora.onchange = preencherXg;
+    }
+
+    async function carregarStatsRemoto(url, forcar = false) {
+      const alvo = (url || localStorage.getItem(STATS_URL_KEY) || resolverUrlStatsDefault()).trim();
+      const cache = lerCacheStats();
+      const agora = Date.now();
+      const ligaAtual = document.getElementById("liga").value || "PT";
+
+      if (!forcar && cache && agora - cache.fetchedAt < STATS_TTL_MS) {
+        aplicarEstatisticasNaUI(cache.data, ligaAtual);
+        escreverEstadoSync(`Cache local (${cache.data.atualizado_em || "sem data"})`);
+        return cache.data;
+      }
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      try {
+        const sep = alvo.includes("?") ? "&" : "?";
+        const res = await fetch(`${alvo}${sep}t=${agora}`, { cache: "no-store", signal: controller.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!validarStatsJson(data)) throw new Error("Esquema inválido");
+        localStorage.setItem(STATS_URL_KEY, alvo);
+        localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify({ fetchedAt: agora, data }));
+        aplicarEstatisticasNaUI(data, ligaAtual);
+        escreverEstadoSync(`Atualizado: ${data.atualizado_em || "agora"}`);
+        return data;
+      } catch (err) {
+        if (cache) {
+          aplicarEstatisticasNaUI(cache.data, ligaAtual);
+          escreverEstadoSync(`Offline — cache (${err.message})`, true);
+          return cache.data;
+        }
+        escreverEstadoSync(`Falha ao carregar stats.json (${err.message})`, true);
+        return null;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function poissonPmf(k, lam) {
+      let fact = 1;
+      for (let i = 2; i <= k; i++) fact *= i;
+      return Math.exp(-lam) * Math.pow(lam, k) / fact;
+    }
+
+    function fairProbs(odds) {
+      const imp = odds.map((o) => 1 / o);
+      const sum = imp.reduce((a, b) => a + b, 0);
+      return imp.map((p) => p / sum);
+    }
+
+    function calcular() {
+      const xgCf = parseFloat(document.getElementById("xg-casa-for").value);
+      const xgCa = parseFloat(document.getElementById("xg-casa-against").value);
+      const xgFf = parseFloat(document.getElementById("xg-fora-for").value);
+      const xgFa = parseFloat(document.getElementById("xg-fora-against").value);
+      const fator = parseFloat(document.getElementById("fator-casa").value) || 1.06;
+
+      const lamCasa = Math.max(0.15, ((xgCf + xgFa) / 2) * fator);
+      const lamFora = Math.max(0.15, ((xgFf + xgCa) / 2) / fator);
+
+      let p1 = 0, px = 0, p2 = 0, pOver = 0;
+      for (let i = 0; i <= 8; i++) {
+        const pi = poissonPmf(i, lamCasa);
+        for (let j = 0; j <= 8; j++) {
+          const pij = pi * poissonPmf(j, lamFora);
+          if (i > j) p1 += pij; else if (i === j) px += pij; else p2 += pij;
+          if (i + j > 2) pOver += pij;
+        }
+      }
+
+      const odds1x2 = [
+        parseFloat(document.getElementById("odd-1").value),
+        parseFloat(document.getElementById("odd-x").value),
+        parseFloat(document.getElementById("odd-2").value),
+      ];
+      const oddsOu = [
+        parseFloat(document.getElementById("odd-over-25").value),
+        parseFloat(document.getElementById("odd-under-25").value),
+      ];
+
+      const f1x2 = fairProbs(odds1x2);
+      const fou = fairProbs(oddsOu);
+      const linhas = [
+        ["Casa (1)", p1, f1x2[0], odds1x2[0]],
+        ["Empate (X)", px, f1x2[1], odds1x2[1]],
+        ["Fora (2)", p2, f1x2[2], odds1x2[2]],
+        ["Over 2.5", pOver, fou[0], oddsOu[0]],
+        ["Under 2.5", 1 - pOver, fou[1], oddsOu[1]],
+      ];
+
+      document.getElementById("resultado-body").innerHTML = linhas.map(([nome, pm, pf, odd]) => {
+        const ev = (pm * odd - 1) * 100;
+        return `<tr><td>${nome}</td><td>${(pm * 100).toFixed(1)}%</td><td>${(pf * 100).toFixed(1)}%</td><td>${odd.toFixed(2)}</td><td>${ev >= 0 ? "+" : ""}${ev.toFixed(1)}%</td></tr>`;
+      }).join("");
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const inputUrl = document.getElementById("stats-url-input");
+      const urlGuardada = localStorage.getItem(STATS_URL_KEY) || resolverUrlStatsDefault();
+      inputUrl.value = urlGuardada;
+
+      document.getElementById("btn-sync-stats").addEventListener("click", () => carregarStatsRemoto(inputUrl.value, true));
+      document.getElementById("liga").addEventListener("change", () => {
+        const cache = lerCacheStats();
+        if (cache) aplicarEstatisticasNaUI(cache.data, document.getElementById("liga").value);
+      });
+      document.getElementById("btn-calcular").addEventListener("click", calcular);
+
+      carregarStatsRemoto(urlGuardada, false).finally(calcular);
+    });
+  </script>
+</body>
+</html>
