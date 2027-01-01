@@ -3,20 +3,90 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Análise Betclic — Poisson</title>
+  <title>Análise Betclic — Poisson &amp; Edge</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; margin: 24px; background: #0f172a; color: #e2e8f0; }
-    .card { max-width: 920px; margin: 0 auto; background: #1e293b; border-radius: 12px; padding: 20px; }
-    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 12px; }
-    label { display: flex; flex-direction: column; font-size: 13px; gap: 4px; color: #cbd5e1; }
-    input, select, button { padding: 8px 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; }
-    button { background: #2563eb; border: none; cursor: pointer; font-weight: 600; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin: 24px;
+      background: #0f172a;
+      color: #e2e8f0;
+    }
+    .card {
+      max-width: 960px;
+      margin: 0 auto;
+      background: #1e293b;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    h1 {
+      margin: 0 0 18px;
+      font-size: 26px;
+      color: #f8fafc;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      font-size: 13px;
+      gap: 5px;
+      color: #cbd5e1;
+    }
+    input, select, button {
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 14px;
+    }
+    button {
+      background: #2563eb;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
     button:hover { background: #1d4ed8; }
-    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
-    .status { font-size: 13px; color: #94a3b8; }
+    .status {
+      font-size: 13px;
+      color: #94a3b8;
+    }
     .status[data-state="error"] { color: #f87171; }
-    table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
-    th, td { padding: 8px 10px; border-bottom: 1px solid #334155; text-align: left; }
+    .meta {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #94a3b8;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      font-size: 14px;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #334155;
+      text-align: left;
+    }
+    th { color: #cbd5e1; font-weight: 600; }
+    .ev-pos { color: #4ade80; font-weight: 600; }
+    .ev-neg { color: #f87171; }
   </style>
 </head>
 <body>
@@ -24,7 +94,12 @@
     <h1>Análise Betclic — Poisson &amp; Edge</h1>
 
     <div class="toolbar">
-      <input id="stats-url-input" type="url" style="flex: 1; min-width: 240px;" placeholder="URL do stats.json" />
+      <input
+        id="stats-url-input"
+        type="url"
+        style="flex: 1; min-width: 240px;"
+        placeholder="URL do stats.json"
+      />
       <button id="btn-sync-stats" type="button">Atualizar estatísticas</button>
       <span id="stats-sync-status" class="status">A aguardar sincronização...</span>
     </div>
@@ -50,10 +125,10 @@
     </div>
 
     <div class="row">
-      <label>xG Casa (a favor)<input id="xg-casa-for" type="number" step="0.01" value="2.15" /></label>
+      <label>xG Casa (a favor)<input id="xg-casa-for" type="number" step="0.01" value="2.10" /></label>
       <label>xG Casa (contra)<input id="xg-casa-against" type="number" step="0.01" value="0.85" /></label>
-      <label>xG Fora (a favor)<input id="xg-fora-for" type="number" step="0.01" value="1.45" /></label>
-      <label>xG Fora (contra)<input id="xg-fora-against" type="number" step="0.01" value="1.15" /></label>
+      <label>xG Fora (a favor)<input id="xg-fora-for" type="number" step="0.01" value="1.50" /></label>
+      <label>xG Fora (contra)<input id="xg-fora-against" type="number" step="0.01" value="1.10" /></label>
     </div>
 
     <div class="row">
@@ -64,11 +139,25 @@
       <label>Odd Under 2.5<input id="odd-under-25" type="number" step="0.01" value="2.08" /></label>
     </div>
 
+    <div class="row">
+      <label>Odd BTTS Sim<input id="odd-btts-sim" type="number" step="0.01" value="1.75" /></label>
+      <label>Odd BTTS Não<input id="odd-btts-nao" type="number" step="0.01" value="2.00" /></label>
+    </div>
+
     <button id="btn-calcular" type="button">Calcular probabilidades</button>
+
+    <div class="meta" id="meta-info"></div>
 
     <table>
       <thead>
-        <tr><th>Mercado</th><th>Modelo %</th><th>Sem vig %</th><th>Odd Betclic</th><th>EV %</th></tr>
+        <tr>
+          <th>Mercado</th>
+          <th>Modelo %</th>
+          <th>Sem vig %</th>
+          <th>Edge (pp)</th>
+          <th>Odd Betclic</th>
+          <th>EV %</th>
+        </tr>
       </thead>
       <tbody id="resultado-body"></tbody>
     </table>
@@ -85,7 +174,9 @@
 
     function validarStatsJson(data) {
       if (!data || typeof data !== "object" || data.schema_version !== 1 || !data.ligas) return false;
-      return ["PT", "EN", "ES", "IT"].every((l) => data.ligas[l] && typeof data.ligas[l].equipas === "object");
+      return ["PT", "EN", "ES", "IT"].every(
+        (l) => data.ligas[l] && typeof data.ligas[l].equipas === "object"
+      );
     }
 
     function lerCacheStats() {
@@ -106,23 +197,46 @@
       el.dataset.state = isErro ? "error" : "ok";
     }
 
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
     function aplicarEstatisticasNaUI(statsData, ligaAtual) {
       const ligaObj = statsData.ligas?.[ligaAtual];
       if (!ligaObj) return;
+
       const selectCasa = document.getElementById("equipa-casa");
       const selectFora = document.getElementById("equipa-fora");
-      const nomes = Object.keys(ligaObj.equipas);
+      const nomes = Object.keys(ligaObj.equipas || {});
+      if (nomes.length < 2) return;
 
-      if (nomes.length >= 2) {
-        const prevCasa = selectCasa.value;
-        const prevFora = selectFora.value;
-        const preencher = (sel, pref) => {
-          sel.innerHTML = nomes.map((n) => `<option value="${n.replace(/"/g, "&quot;")}">${n}</option>`).join("");
-          if (pref && nomes.includes(pref)) sel.value = pref;
-        };
-        preencher(selectCasa, prevCasa);
-        preencher(selectFora, prevFora && prevFora !== selectCasa.value ? prevFora : nomes[1]);
-      }
+      const prevCasa = selectCasa.value;
+      const prevFora = selectFora.value;
+      const optionsHtml = nomes
+        .map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`)
+        .join("");
+
+      selectCasa.innerHTML = optionsHtml;
+      selectFora.innerHTML = optionsHtml;
+
+      selectCasa.value = nomes.includes(prevCasa) ? prevCasa : nomes[0];
+      selectFora.value =
+        nomes.includes(prevFora) && prevFora !== selectCasa.value
+          ? prevFora
+          : nomes.find((n) => n !== selectCasa.value) || nomes[1];
+
+      const atualizarOpcoesDesativadas = () => {
+        Array.from(selectCasa.options).forEach((opt) => {
+          opt.disabled = opt.value === selectFora.value;
+        });
+        Array.from(selectFora.options).forEach((opt) => {
+          opt.disabled = opt.value === selectCasa.value;
+        });
+      };
 
       const preencherXg = () => {
         const casa = ligaObj.equipas[selectCasa.value];
@@ -140,9 +254,26 @@
         }
       };
 
+      const garantirEquipasDiferentes = (origem) => {
+        if (selectCasa.value === selectFora.value) {
+          if (origem === "casa") {
+            const alternativa = nomes.find((n) => n !== selectCasa.value);
+            if (alternativa) selectFora.value = alternativa;
+          } else {
+            const alternativa = nomes.find((n) => n !== selectFora.value);
+            if (alternativa) selectCasa.value = alternativa;
+          }
+        }
+        atualizarOpcoesDesativadas();
+        preencherXg();
+        calcular();
+      };
+
+      selectCasa.onchange = () => garantirEquipasDiferentes("casa");
+      selectFora.onchange = () => garantirEquipasDiferentes("fora");
+
+      atualizarOpcoesDesativadas();
       preencherXg();
-      selectCasa.onchange = preencherXg;
-      selectFora.onchange = preencherXg;
     }
 
     async function carregarStatsRemoto(url, forcar = false) {
@@ -161,7 +292,10 @@
       const timer = setTimeout(() => controller.abort(), 8000);
       try {
         const sep = alvo.includes("?") ? "&" : "?";
-        const res = await fetch(`${alvo}${sep}t=${agora}`, { cache: "no-store", signal: controller.signal });
+        const res = await fetch(`${alvo}${sep}t=${agora}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (!validarStatsJson(data)) throw new Error("Esquema inválido");
@@ -186,32 +320,37 @@
     function poissonPmf(k, lam) {
       let fact = 1;
       for (let i = 2; i <= k; i++) fact *= i;
-      return Math.exp(-lam) * Math.pow(lam, k) / fact;
+      return (Math.exp(-lam) * Math.pow(lam, k)) / fact;
     }
 
     function fairProbs(odds) {
+      const validas = odds.every((o) => Number.isFinite(o) && o > 1);
+      if (!validas) return odds.map(() => 0);
       const imp = odds.map((o) => 1 / o);
       const sum = imp.reduce((a, b) => a + b, 0);
       return imp.map((p) => p / sum);
     }
 
     function calcular() {
-      const xgCf = parseFloat(document.getElementById("xg-casa-for").value);
-      const xgCa = parseFloat(document.getElementById("xg-casa-against").value);
-      const xgFf = parseFloat(document.getElementById("xg-fora-for").value);
-      const xgFa = parseFloat(document.getElementById("xg-fora-against").value);
+      const xgCf = parseFloat(document.getElementById("xg-casa-for").value) || 0;
+      const xgCa = parseFloat(document.getElementById("xg-casa-against").value) || 0;
+      const xgFf = parseFloat(document.getElementById("xg-fora-for").value) || 0;
+      const xgFa = parseFloat(document.getElementById("xg-fora-against").value) || 0;
       const fator = parseFloat(document.getElementById("fator-casa").value) || 1.06;
 
       const lamCasa = Math.max(0.15, ((xgCf + xgFa) / 2) * fator);
       const lamFora = Math.max(0.15, ((xgFf + xgCa) / 2) / fator);
 
-      let p1 = 0, px = 0, p2 = 0, pOver = 0;
+      let p1 = 0, px = 0, p2 = 0, pOver = 0, pBttsSim = 0;
       for (let i = 0; i <= 8; i++) {
         const pi = poissonPmf(i, lamCasa);
         for (let j = 0; j <= 8; j++) {
           const pij = pi * poissonPmf(j, lamFora);
-          if (i > j) p1 += pij; else if (i === j) px += pij; else p2 += pij;
+          if (i > j) p1 += pij;
+          else if (i === j) px += pij;
+          else p2 += pij;
           if (i + j > 2) pOver += pij;
+          if (i >= 1 && j >= 1) pBttsSim += pij;
         }
       }
 
@@ -224,21 +363,49 @@
         parseFloat(document.getElementById("odd-over-25").value),
         parseFloat(document.getElementById("odd-under-25").value),
       ];
+      const oddsBtts = [
+        parseFloat(document.getElementById("odd-btts-sim").value),
+        parseFloat(document.getElementById("odd-btts-nao").value),
+      ];
 
       const f1x2 = fairProbs(odds1x2);
       const fou = fairProbs(oddsOu);
+      const fbtts = fairProbs(oddsBtts);
+
       const linhas = [
         ["Casa (1)", p1, f1x2[0], odds1x2[0]],
         ["Empate (X)", px, f1x2[1], odds1x2[1]],
         ["Fora (2)", p2, f1x2[2], odds1x2[2]],
         ["Over 2.5", pOver, fou[0], oddsOu[0]],
         ["Under 2.5", 1 - pOver, fou[1], oddsOu[1]],
+        ["BTTS Sim", pBttsSim, fbtts[0], oddsBtts[0]],
+        ["BTTS Não", 1 - pBttsSim, fbtts[1], oddsBtts[1]],
       ];
 
-      document.getElementById("resultado-body").innerHTML = linhas.map(([nome, pm, pf, odd]) => {
-        const ev = (pm * odd - 1) * 100;
-        return `<tr><td>${nome}</td><td>${(pm * 100).toFixed(1)}%</td><td>${(pf * 100).toFixed(1)}%</td><td>${odd.toFixed(2)}</td><td>${ev >= 0 ? "+" : ""}${ev.toFixed(1)}%</td></tr>`;
-      }).join("");
+      const casaNome = document.getElementById("equipa-casa").value || "Casa";
+      const foraNome = document.getElementById("equipa-fora").value || "Fora";
+      document.getElementById("meta-info").innerHTML =
+        `<span><strong>Confronto:</strong> ${escapeHtml(casaNome)} vs ${escapeHtml(foraNome)}</span>` +
+        `<span><strong>Lambda Casa:</strong> ${lamCasa.toFixed(2)}</span>` +
+        `<span><strong>Lambda Fora:</strong> ${lamFora.toFixed(2)}</span>`;
+
+      document.getElementById("resultado-body").innerHTML = linhas
+        .map(([nome, pm, pf, odd]) => {
+          const edgePp = (pm - pf) * 100;
+          const ev = (pm * odd - 1) * 100;
+          const evClass = ev >= 0 ? "ev-pos" : "ev-neg";
+          return (
+            `<tr>` +
+            `<td>${nome}</td>` +
+            `<td>${(pm * 100).toFixed(1)}%</td>` +
+            `<td>${(pf * 100).toFixed(1)}%</td>` +
+            `<td>${edgePp >= 0 ? "+" : ""}${edgePp.toFixed(1)} pp</td>` +
+            `<td>${Number.isFinite(odd) ? odd.toFixed(2) : "-"}</td>` +
+            `<td class="${evClass}">${ev >= 0 ? "+" : ""}${ev.toFixed(1)}%</td>` +
+            `</tr>`
+          );
+        })
+        .join("");
     }
 
     document.addEventListener("DOMContentLoaded", () => {
@@ -246,11 +413,16 @@
       const urlGuardada = localStorage.getItem(STATS_URL_KEY) || resolverUrlStatsDefault();
       inputUrl.value = urlGuardada;
 
-      document.getElementById("btn-sync-stats").addEventListener("click", () => carregarStatsRemoto(inputUrl.value, true));
+      document
+        .getElementById("btn-sync-stats")
+        .addEventListener("click", () => carregarStatsRemoto(inputUrl.value, true).finally(calcular));
+
       document.getElementById("liga").addEventListener("change", () => {
         const cache = lerCacheStats();
         if (cache) aplicarEstatisticasNaUI(cache.data, document.getElementById("liga").value);
+        calcular();
       });
+
       document.getElementById("btn-calcular").addEventListener("click", calcular);
 
       carregarStatsRemoto(urlGuardada, false).finally(calcular);
