@@ -1,0 +1,90 @@
+name: Atualizar stats.json
+
+on:
+  schedule:
+    - cron: "0 7,19 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  build-stats:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Gerar stats.json atualizado
+        env:
+          STATS_API_URL: ${{ secrets.STATS_API_URL }}
+          STATS_API_KEY: ${{ secrets.STATS_API_KEY }}
+        run: |
+          python - <<'EOF'
+          import json
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+
+          saida = Path("stats.json")
+          base = {
+              "schema_version": 1,
+              "atualizado_em": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "fonte": "github-actions",
+              "ligas": {
+                  "PT": {"nome": "Liga Portugal", "fator_casa_padrao": 1.06, "equipas": {}},
+                  "EN": {"nome": "Premier League", "fator_casa_padrao": 1.06, "equipas": {}},
+                  "ES": {"nome": "La Liga", "fator_casa_padrao": 1.06, "equipas": {}},
+                  "IT": {"nome": "Serie A", "fator_casa_padrao": 1.05, "equipas": {}},
+              },
+          }
+
+          if saida.exists():
+              anterior = json.loads(saida.read_text(encoding="utf-8"))
+              base["ligas"] = anterior.get("ligas", base["ligas"])
+
+          api_url = os.environ.get("STATS_API_URL", "").strip()
+          api_key = os.environ.get("STATS_API_KEY", "").strip()
+          if api_url:
+              headers = {"Accept": "application/json"}
+              if api_key:
+                  headers["Authorization"] = f"Bearer {api_key}"
+              req = Request(api_url, headers=headers)
+              with urlopen(req, timeout=20) as resp:
+                  payload = json.loads(resp.read().decode("utf-8"))
+              if isinstance(payload, dict) and isinstance(payload.get("ligas"), dict):
+                  for cod, dados in payload["ligas"].items():
+                      if cod in base["ligas"] and isinstance(dados.get("equipas"), dict):
+                          base["ligas"][cod]["equipas"] = dados["equipas"]
+                  base["fonte"] = payload.get("fonte", api_url)
+
+          atual_txt = saida.read_text(encoding="utf-8") if saida.exists() else ""
+          try:
+              atual_obj = json.loads(atual_txt) if atual_txt else {}
+          except json.JSONDecodeError:
+              atual_obj = {}
+
+          if atual_obj.get("ligas") == base["ligas"] and atual_obj.get("schema_version") == 1:
+              print("Sem alterações nas equipas; stats.json mantido.")
+          else:
+              saida.write_text(json.dumps(base, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+              print("stats.json atualizado.")
+          EOF
+
+      - name: Commit e push se houver alterações
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add stats.json
+          if git diff --staged --quiet; then
+            echo "Nada para commitar."
+          else
+            git commit -m "chore: atualizar stats.json"
+            git push
+          fi
